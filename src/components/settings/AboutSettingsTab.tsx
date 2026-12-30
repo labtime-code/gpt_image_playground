@@ -128,7 +128,7 @@ export default function AboutSettingsTab({ onOpenFontLicenses }: { onOpenFontLic
         <div className="min-w-0 flex-1">
           <h4 className="text-base font-bold text-gray-800 dark:text-gray-100">
             <a
-              href="https://github.com/plaidwork/gpt_image_playground"
+              href="https://github.com/labtime-code/gpt_image_playground"
               target="_blank"
               rel="noopener noreferrer"
               className="rounded outline-none underline-offset-2 hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-blue-500/40"
@@ -218,13 +218,13 @@ export default function AboutSettingsTab({ onOpenFontLicenses }: { onOpenFontLic
             </svg>
           )}
           title={t('common.reportAnIssue')}
-          href="https://github.com/CookSleep/gpt_image_playground/issues"
+          href="https://support.qq.com/products/595588"
           right={EXTERNAL}
         />
         <AboutRow
           icon={<HeartIcon className="h-4 w-4" />}
           title={t('aboutSettingsTab.sponsorTheAuthor')}
-          href="https://www.ifdian.net/a/cooksleep"
+          href="https://ifdian.net/a/labtime"
           right={EXTERNAL}
         />
       </AboutCard>
