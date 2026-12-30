@@ -16,12 +16,10 @@
 
 提供 Web UI 和 Windows 客户端，支持 OpenAI 兼容、Google、xAI、字节跳动、New API、sub2api 和 fal.ai 接口，也可通过自定义供应商配置接入非标准 API。<br>
 支持文本生图、参考图编辑、画板标注、遮罩编辑与 Agent 多轮对话，图片和历史记录保存在本地。
-
 <br>
 </div>
 <br>
 >  本项目是基于 [@CookSleep](https://github.com/CookSleep/gpt_image_playground) 开源作品的深度定制版本。由 [@plaidwork](https://github.com/plaidwork/gpt_image_playground) 在保留核心图像编辑能力的基础上，针对特定使用场景优化了交互流程并精简了前端配置，旨在提供更纯粹的视觉生成体验。
-
 > 💡 **提示**：Vercel 体验版使用 `.dev` 域名，受安全策略限制通常只能调用 HTTPS 接口。需要调用内网或本地 HTTP API 时，请使用 GitHub Pages 版本或自行部署。
 
 ---
