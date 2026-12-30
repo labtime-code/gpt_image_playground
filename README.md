@@ -20,7 +20,7 @@
 <br>
 </div>
 <br>
->  本项目是基于 [@CookSleep] (https://github.com/CookSleep/gpt_image_playground) 开源作品的深度定制版本。由 [@labtime-code] (https://github.com/labtime-code/gpt_image_playground) 在保留核心图像编辑能力的基础上，针对特定使用场景优化了交互流程并精简了前端配置，旨在提供更纯粹的视觉生成体验。
+>  本项目是基于 [@CookSleep](https://github.com/CookSleep/gpt_image_playground) 开源作品的深度定制版本。由 [@plaidwork](https://github.com/plaidwork/gpt_image_playground) 在保留核心图像编辑能力的基础上，针对特定使用场景优化了交互流程并精简了前端配置，旨在提供更纯粹的视觉生成体验。
 
 > 💡 **提示**：Vercel 体验版使用 `.dev` 域名，受安全策略限制通常只能调用 HTTPS 接口。需要调用内网或本地 HTTP API 时，请使用 GitHub Pages 版本或自行部署。
 
