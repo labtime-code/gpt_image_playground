@@ -161,16 +161,17 @@ export default function AboutSettingsTab({ onOpenFontLicenses }: { onOpenFontLic
             本项目的成长离不开每一位用户的使用、反馈、贡献与支持，感谢一路有你。
           </p>
         </div>
-        <a
-          href="https://github.com/labtime-code/gpt_image_playground"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub 仓库"
-          title="GitHub 仓库"
-          className="shrink-0 rounded-lg p-1 text-gray-400 outline-none transition-colors hover:text-gray-700 focus-visible:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:text-gray-500 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
-        >
-          <GithubIcon className="h-6 w-6" />
-        </a>
+        <span className="relative inline-flex shrink-0" {...githubTooltip.handlers}>
+          <a
+            href="https://github.com/labtime-code/gpt_image_playground"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('aboutSettingsTab.githubRepository')}
+            onClick={() => githubTooltip.dismiss()}
+            className="rounded-lg p-1 text-gray-400 outline-none transition-colors hover:text-gray-700 focus-visible:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:text-gray-500 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
+          >
+            <GithubIcon className="h-6 w-6" />
+          </a>
           <ViewportTooltip {...githubTooltip.tooltipProps} className="whitespace-nowrap">
             {t('aboutSettingsTab.githubRepository')}
           </ViewportTooltip>

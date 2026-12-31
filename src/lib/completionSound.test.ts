@@ -7,14 +7,18 @@ import {
   resetCompletionSoundContext,
 } from './completionSound'
 
+function createOscillatorMock() {
+  return {
+    type: 'sine' as OscillatorType,
+    frequency: { setValueAtTime: vi.fn() },
+    connect: vi.fn(),
+    start: vi.fn(),
+    stop: vi.fn(),
+  }
+}
+
 function createFakeAudioContext(initialState: AudioContextState = 'running') {
-  const oscillators: Array<{
-    type: OscillatorType
-    frequency: { setValueAtTime: ReturnType<typeof vi.fn> }
-    connect: ReturnType<typeof vi.fn>
-    start: ReturnType<typeof vi.fn>
-    stop: ReturnType<typeof vi.fn>
-  }> = []
+  const oscillators: Array<ReturnType<typeof createOscillatorMock>> = []
 
   class FakeAudioContext {
     state: AudioContextState = initialState
@@ -25,13 +29,7 @@ function createFakeAudioContext(initialState: AudioContextState = 'running') {
     })
 
     createOscillator = vi.fn(() => {
-      const osc = {
-        type: 'sine' as OscillatorType,
-        frequency: { setValueAtTime: vi.fn() },
-        connect: vi.fn(),
-        start: vi.fn(),
-        stop: vi.fn(),
-      }
+      const osc = createOscillatorMock()
       oscillators.push(osc)
       return osc
     })
