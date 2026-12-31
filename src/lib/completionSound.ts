@@ -25,7 +25,7 @@ let sharedCtor: AudioContextCtor | null = null
 
 function getAudioContextConstructor(): AudioContextCtor | null {
   if (typeof window === 'undefined') return null
-  const win = window as Window & { webkitAudioContext?: AudioContextCtor }
+  const win = window as Window & { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor }
   return win.AudioContext ?? win.webkitAudioContext ?? null
 }
 
