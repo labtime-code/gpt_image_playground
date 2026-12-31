@@ -77,6 +77,10 @@ export function unlockCompletionSound(): boolean {
   return true
 }
 
+function isAudioContextRunning(ctx: AudioContext): boolean {
+  return ctx.state === 'running'
+}
+
 /** 注册首轮交互解锁监听；上下文进入 running 后自动移除监听 */
 export function installCompletionSoundUnlock(): () => void {
   if (typeof window === 'undefined') return () => {}
@@ -86,11 +90,11 @@ export function installCompletionSoundUnlock(): () => void {
     if (!ctx) return
     if (ctx.state === 'suspended') {
       void ctx.resume().then(() => {
-        if (ctx.state === 'running') cleanup()
+        if (isAudioContextRunning(ctx)) cleanup()
       }).catch(() => {})
       return
     }
-    if (ctx.state === 'running') cleanup()
+    if (isAudioContextRunning(ctx)) cleanup()
   }
 
   const cleanup = () => {
@@ -112,7 +116,7 @@ export function playCompletionSound(kind: CompletionSoundKind = 'success'): bool
   try {
     if (ctx.state === 'suspended') {
       void ctx.resume().then(() => {
-        if (ctx.state === 'running') scheduleNotes(ctx, notes)
+        if (isAudioContextRunning(ctx)) scheduleNotes(ctx, notes)
       }).catch(() => {})
       return true
     }

@@ -48,12 +48,16 @@ describe('taskCompletionAlert & browserNotification', () => {
   })
 
   it('creates browser notification with default app icon when permission is granted', () => {
-    const instances: Array<{ title: string; options?: NotificationOptions; close: ReturnType<typeof vi.fn>; onclick: (() => void) | null }> = []
+    const instances: FakeNotification[] = []
     class FakeNotification {
       static permission: NotificationPermission = 'granted'
+      title: string
+      options?: NotificationOptions
       close = vi.fn()
       onclick: (() => void) | null = null
-      constructor(public title: string, public options?: NotificationOptions) {
+      constructor(title: string, options?: NotificationOptions) {
+        this.title = title
+        this.options = options
         instances.push(this)
       }
     }
