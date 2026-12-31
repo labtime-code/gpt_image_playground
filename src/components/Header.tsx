@@ -17,6 +17,8 @@ import HelpModal from './HelpModal'
 import HistoryModal from './HistoryModal'
 import { useFavoriteCollectionTitle } from './FavoriteCollections'
 import { CloudSyncIcon, DesktopDownloadIcon, EditIcon, HelpCircleIcon, HistoryIcon, InstallIcon, SettingsIcon } from './icons'
+import { PromptLibraryHeaderButton } from './PromptLibraryTrigger'
+import { CompletionAlertHeaderButton } from './CompletionAlertControls'
 import { t, useLanguage } from '../lib/i18n'
 
 type BeforeInstallPromptEvent = Event & {
@@ -397,6 +399,8 @@ export default function Header() {
             >
               <HelpCircleIcon className="w-5 h-5 text-fg-secondary" />
             </TooltipButton>
+            <PromptLibraryHeaderButton />
+            <CompletionAlertHeaderButton />
             <TooltipButton
               tooltip={t('common.settings')}
               onClick={() => setShowSettings(true)}

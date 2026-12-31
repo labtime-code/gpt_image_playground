@@ -10,6 +10,7 @@ import { openTauriLogDir } from '../../lib/tauriLog'
 import { useStore } from '../../store'
 import Select from '../Select'
 import { Switch } from '../Switch'
+import { CompletionAlertSettings } from '../CompletionAlertControls'
 import ProxySettingsSection from './ProxySettingsSection'
 import { SETTING_ACTION_BUTTON_CLASS, SETTING_SELECT_SM_CLASS, SETTING_SELECT_WRAPPER_CLASS, SettingRow } from './settingFields'
 import ShortcutRecorder from './ShortcutRecorder'
@@ -362,6 +363,7 @@ export default function GeneralSettingsTab({
             ? t('generalSettingsTab.sendSystemNotificationsWhenGalleryGenerationOr')
             : t('generalSettingsTab.sendBrowserNotificationsWhenGalleryGenerationOr')}
         />
+        <CompletionAlertSettings notificationEnabled={draft.taskCompletionNotification} />
       </section>
       <section className="space-y-4">
         <h4 className="text-sm font-bold text-fg">{t('generalSettingsTab.privacy')}</h4>
