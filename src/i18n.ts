@@ -8,6 +8,8 @@ import { isTauri } from './lib/platform'
 import { getTauriStorageLoadError } from './lib/tauriStorage'
 import zhCN from './locales/zh-CN/translation.json'
 import en from './locales/en/translation.json'
+import zhCNExtensions from './locales/zh-CN/extensions.json'
+import enExtensions from './locales/en/extensions.json'
 
 export type { Language, LanguageMode } from './types'
 
@@ -63,8 +65,8 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'zh-CN',
   supportedLngs: ['zh-CN', 'en'],
   resources: {
-    'zh-CN': { translation: zhCN },
-    en: { translation: en },
+    'zh-CN': { translation: { ...zhCN, ...zhCNExtensions } },
+    en: { translation: { ...en, ...enExtensions } },
   },
   initAsync: false,
   interpolation: { escapeValue: false },

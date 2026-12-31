@@ -10,6 +10,7 @@ import { useFilteredGalleryTasks } from '../hooks/useFilteredGalleryTasks'
 import { useVirtualGrid } from '../hooks/useVirtualGrid'
 import { useVisibleTasks } from '../hooks/usePrivacyMode'
 import { ImageIcon } from './icons'
+import { PromptLibraryEmptyCard } from './PromptLibraryTrigger'
 import TaskCard from './TaskCard'
 import { i18n, t, useLanguage } from '../lib/i18n'
 
@@ -84,6 +85,7 @@ export default function TaskGrid() {
           <>
             <ImageIcon className="w-16 h-16 mx-auto mb-4 text-fg-disabled" strokeWidth={1} />
             <p className="text-sm">{t('taskGrid.enterAPromptToGenerateAnImage')}</p>
+            <PromptLibraryEmptyCard />
             {isTauri && !tasks.length && (
               <p className="mt-3 text-xs">
                 <Trans

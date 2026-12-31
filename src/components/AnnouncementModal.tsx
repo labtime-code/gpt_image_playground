@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useSettingsDataTransfer } from '../lib/dataProgress'
 import { t, useLanguage } from '../lib/i18n'
 import { useStore } from '../store'
+import { usePromptLibrary } from '../store/promptLibraryStore'
 import { useAnnouncements } from '../hooks/useAnnouncements'
 import { useIsDarkMode } from '../hooks/useColorMode'
 import { useDialogLayer } from '../hooks/useDialogLayer'
@@ -18,10 +19,11 @@ export default function AnnouncementModal({ ready }: { ready: boolean }) {
     s.privacyMode || s.confirmDialog || s.supportPromptOpen || s.showSettings || s.detailTaskId || s.lightboxImageId || s.maskEditorImageId || s.sketchBoard
     || s.isManageCollectionsModalOpen || s.favoritePickerTaskIds,
   ))
+  const promptLibraryOpen = usePromptLibrary((s) => s.open)
   const dataTransferActive = useSettingsDataTransfer((s) => Boolean(s.mode))
   const updateModalOpen = useReleaseUpdates((s) => s.modalOpen)
   const isDark = useIsDarkMode()
-  const visible = Boolean(announcement) && !blocked && !updateModalOpen && !dataTransferActive
+  const visible = Boolean(announcement) && !blocked && !promptLibraryOpen && !updateModalOpen && !dataTransferActive
   // X、Esc、点遮罩表示不想看公告，把剩下的未读公告一并记为已读；“下一条”和主按钮只读掉当前一条
   const close = () => dismiss(pending.map((item) => item.id))
   const next = () => dismiss([announcement.id])

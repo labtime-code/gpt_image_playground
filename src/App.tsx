@@ -37,11 +37,13 @@ import TitleBar from './components/TitleBar'
 import ImageContextMenu from './components/ImageContextMenu'
 import SupportPromptModal from './components/SupportPromptModal'
 import AnnouncementModal from './components/AnnouncementModal'
+import PromptLibrary from './components/PromptLibrary'
 import { preloadMarkdownRenderer } from './components/MarkdownRenderer'
 import { getSkillLabel } from './components/settings/SkillSettingsSection'
 import { FavoriteCollectionPickerModal, FavoriteCollectionsView, ManageCollectionsModal } from './components/FavoriteCollections'
 import { showStartupNotices, type NoticeSection } from './components/startupNotice'
 import { useGlobalClickSuppression } from './lib/clickSuppression'
+import { installCompletionSoundUnlock } from './lib/completionSound'
 import { takeDataDirNotice } from './lib/dbTauri'
 import { installCliBridge } from './lib/cliBridge'
 import { isTauri, TITLEBAR_HEIGHT } from './lib/platform'
@@ -238,6 +240,8 @@ export default function App() {
       })
   }, [])
 
+  useEffect(() => installCompletionSoundUnlock(), [])
+
   useEffect(() => {
     const preventPageImageDrag = (e: DragEvent) => {
       if ((e.target as HTMLElement | null)?.closest('img')) {
@@ -280,6 +284,7 @@ export default function App() {
       <MaskEditorModal key={`mask-${privacyModeEpoch}`} />
       <SketchBoardModal key={`sketch-${privacyModeEpoch}`} />
       <ImageContextMenu key={`menu-${privacyModeEpoch}`} />
+      <PromptLibrary key={`templates-${privacyModeEpoch}`} />
       {createPortal(<>
         <Toast />
         <DbBlockedNotice />

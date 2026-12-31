@@ -1,3 +1,5 @@
+import { getAppBase } from './appBase'
+
 export type BrowserNotificationPermission = NotificationPermission | 'unsupported'
 export type BrowserNotificationPermissionResult =
   | { ok: true }
@@ -13,6 +15,14 @@ function getNotificationConstructor() {
 
 function isSecureNotificationContext() {
   return typeof window !== 'undefined' && window.isSecureContext
+}
+
+function getDefaultNotificationIcon() {
+  try {
+    return new URL('pwa-icon.svg', getAppBase()).href
+  } catch {
+    return undefined
+  }
 }
 
 export function getBrowserNotificationReadiness(): BrowserNotificationReadiness {
@@ -42,9 +52,11 @@ export function showBrowserNotification(title: string, options?: NotificationOpt
   if (!NotificationConstructor || !isSecureNotificationContext() || NotificationConstructor.permission !== 'granted') return false
 
   try {
+    const icon = options?.icon ?? getDefaultNotificationIcon()
     const notification = new NotificationConstructor(title, {
       tag: 'task-completion',
       requireInteraction: false,
+      ...(icon ? { icon } : {}),
       ...options,
     })
     notification.onclick = () => {
