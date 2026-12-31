@@ -12,9 +12,10 @@ import { t, useLanguage } from '../lib/i18n'
 import {
   getCachedTemplateDetails,
   loadPromptCatalogMeta,
+  loadPromptPacksForSearch,
   loadTemplateDetails,
   searchCatalogTemplates,
-  warmPromptCatalog,
+  type PromptCatalogSearchProgress,
   type PromptTemplateMeta,
 } from '../lib/promptLibraryCatalog'
 import { copyTextToClipboard, getClipboardFailureMessage } from '../lib/clipboard'
@@ -160,20 +161,24 @@ const PromptTemplateCard = memo(function PromptTemplateCard({
 function TemplateDetailPanel({
   meta,
   details,
+  detailError = false,
   compact = false,
   onApply,
   onAppend,
   onCopy,
   onZoom,
+  onRetryDetails,
   onClose,
 }: {
   meta: PromptTemplateMeta
   details?: TemplateDetails
+  detailError?: boolean
   compact?: boolean
   onApply: (meta: PromptTemplateMeta) => void
   onAppend: (meta: PromptTemplateMeta) => void
   onCopy: (meta: PromptTemplateMeta) => void
   onZoom: (src: string, alt: string) => void
+  onRetryDetails?: () => void
   onClose?: () => void
 }) {
   const language = useLanguage()
@@ -181,12 +186,12 @@ function TemplateDetailPanel({
   const zoomTooltip = useTooltip()
 
   return (
-    <div className={`flex min-h-full flex-col ${compact ? 'relative px-4 pb-4 pt-3' : 'p-4 sm:p-5'}`}>
+    <div className={`flex min-h-full flex-col ${compact ? 'relative px-4 pb-[max(1rem,var(--safe-area-bottom))] pt-2' : 'p-4 sm:p-5'}`}>
       {compact && (
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-3 rounded-full p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
+          className="absolute right-4 top-2 rounded-full p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
           aria-label={t('promptLibrary.closeDetail')}
         >
           <CloseIcon className="h-5 w-5" />
@@ -204,24 +209,26 @@ function TemplateDetailPanel({
       </div>
 
       {meta.imageUrl && (
-        <div className="relative w-fit max-w-full self-center">
+        <div className="group relative w-fit max-w-full self-center">
+          <div className="relative flex max-w-full overflow-hidden rounded-3xl border border-zinc-200/70 bg-zinc-50 shadow-sm transition group-hover:border-emerald-400/70 group-hover:shadow-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:group-hover:border-emerald-300/40">
+            <PromptTemplateImage
+              src={meta.imageUrl}
+              alt={meta.title}
+              retryable
+              onClick={() => onZoom(meta.imageUrl!, meta.title)}
+              className={`cursor-zoom-in bg-zinc-100 transition duration-200 group-hover:scale-[1.01] dark:bg-zinc-950 ${
+                compact ? 'max-h-[38vh]' : 'max-h-[62vh] sm:max-h-[520px] lg:max-h-[52vh]'
+              } object-contain`}
+            />
+          </div>
           <button
             type="button"
             {...zoomTooltip.handlers}
             onClick={() => onZoom(meta.imageUrl!, meta.title)}
-            className="group relative flex max-w-full overflow-hidden rounded-3xl border border-zinc-200/70 bg-zinc-50 shadow-sm transition hover:border-emerald-400/70 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-300/40"
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/75 text-white opacity-90 shadow-sm backdrop-blur transition focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-white/85 dark:text-zinc-950 sm:opacity-0 sm:group-hover:opacity-100"
             aria-label={t('promptLibrary.zoomImage')}
           >
-            <PromptTemplateImage
-              src={meta.imageUrl}
-              alt={meta.title}
-              className={`bg-zinc-100 transition duration-200 group-hover:scale-[1.01] dark:bg-zinc-950 ${
-                compact ? 'max-h-[38vh]' : 'max-h-[62vh] sm:max-h-[520px] lg:max-h-[52vh]'
-              } object-contain`}
-            />
-            <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/75 text-white opacity-0 shadow-sm backdrop-blur transition group-hover:opacity-100 group-focus:opacity-100 dark:bg-white/85 dark:text-zinc-950">
-              <ZoomInIcon />
-            </span>
+            <ZoomInIcon />
           </button>
           <ViewportTooltip {...zoomTooltip.tooltipProps} className="whitespace-nowrap">{t('promptLibrary.zoomImage')}</ViewportTooltip>
         </div>
@@ -270,16 +277,35 @@ function TemplateDetailPanel({
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">Prompt</div>
-          <span className="text-xs tabular-nums text-zinc-400 dark:text-zinc-500">{details ? t('promptLibrary.charCount', { count: details.prompt.length }) : t('promptLibrary.loading')}</span>
+          <span className="text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
+            {details
+              ? t('promptLibrary.charCount', { count: details.prompt.length })
+              : detailError
+                ? t('promptLibrary.detailLoadFailedShort')
+                : t('promptLibrary.loading')}
+          </span>
         </div>
         <div
           data-selectable-text
-          aria-busy={!details}
+          aria-busy={!details && !detailError}
           className={`overflow-y-auto whitespace-pre-wrap break-words rounded-2xl border border-zinc-200/80 bg-[#fbfcfa] p-4 text-[13px] leading-relaxed text-zinc-700 shadow-inner shadow-zinc-200/30 dark:border-white/[0.08] dark:bg-zinc-950/80 dark:text-zinc-200 dark:shadow-black/20 ${
             compact ? 'max-h-[28vh] min-h-[180px]' : 'max-h-[36vh] min-h-[220px] lg:max-h-[44vh]'
           }`}
         >
-          {details ? details.prompt : (
+          {details ? details.prompt : detailError ? (
+            <div role="alert" className="flex min-h-[140px] flex-col items-center justify-center gap-3 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <p>{t('promptLibrary.loadFailedNetwork')}</p>
+              {onRetryDetails && (
+                <button
+                  type="button"
+                  onClick={onRetryDetails}
+                  className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300"
+                >
+                  {t('common.retry')}
+                </button>
+              )}
+            </div>
+          ) : (
             <div className="space-y-3 pt-1" aria-label={t('promptLibrary.loadingPrompt')}>
               <div className="h-3 w-full animate-pulse rounded bg-zinc-200/80 dark:bg-white/10" />
               <div className="h-3 w-11/12 animate-pulse rounded bg-zinc-200/80 dark:bg-white/10" />
@@ -308,7 +334,8 @@ function TemplateDetailPanel({
   )
 }
 
-const RENDER_BATCH_SIZE = 60
+const DESKTOP_RENDER_BATCH_SIZE = 48
+const MOBILE_RENDER_BATCH_SIZE = 24
 
 function CatalogSkeleton() {
   useLanguage()
@@ -351,15 +378,22 @@ export default function PromptLibraryModal() {
   const listScrollTops = useRef({ mobile: 0, desktop: 0 })
   const [metas, setMetas] = useState<PromptTemplateMeta[] | null>(null)
   const [catalogError, setCatalogError] = useState(false)
+  const [catalogRetryTick, setCatalogRetryTick] = useState(0)
   const [catalogTick, setCatalogTick] = useState(0)
+  const [failedDetailIds, setFailedDetailIds] = useState<string[]>([])
+  const [detailRetryTick, setDetailRetryTick] = useState(0)
+  const [searchIndexProgress, setSearchIndexProgress] = useState<PromptCatalogSearchProgress | null>(null)
+  const [searchRetryTick, setSearchRetryTick] = useState(0)
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
-  const [visibleLimit, setVisibleLimit] = useState(RENDER_BATCH_SIZE)
+  const normalizedQuery = deferredQuery.trim()
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024)
+  const renderBatchSize = isMobile ? MOBILE_RENDER_BATCH_SIZE : DESKTOP_RENDER_BATCH_SIZE
+  const [visibleLimit, setVisibleLimit] = useState(() => (window.innerWidth < 1024 ? MOBILE_RENDER_BATCH_SIZE : DESKTOP_RENDER_BATCH_SIZE))
   const [category, setCategory] = useState<CategoryFilter>(ALL_CATEGORY)
   const [subcategory, setSubcategory] = useState<SubcategoryFilter>(ALL_SUBCATEGORY)
   const [selectedId, setSelectedId] = useState('')
   const [mobileDetailId, setMobileDetailId] = useState<string | null>(null)
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024)
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null)
 
   const close = () => {
@@ -373,6 +407,20 @@ export default function PromptLibraryModal() {
   }
   const closeZoomImage = () => setZoomImage(null)
   const closeMobileDetail = () => setMobileDetailId(null)
+
+  const retryCatalogMeta = useCallback(() => {
+    setCatalogError(false)
+    setCatalogRetryTick((tick) => tick + 1)
+  }, [])
+
+  const retryTemplateDetails = useCallback((id: string) => {
+    setFailedDetailIds((prev) => prev.filter((item) => item !== id))
+    setDetailRetryTick((tick) => tick + 1)
+  }, [])
+
+  const retrySearchIndex = useCallback(() => {
+    setSearchRetryTick((tick) => tick + 1)
+  }, [])
 
   const layer = useDialogLayer(() => {
     if (zoomImage) closeZoomImage()
@@ -388,8 +436,6 @@ export default function PromptLibraryModal() {
         if (cancelled) return
         setMetas(list)
         setSelectedId((prev) => prev || list[0]?.id || '')
-        // 目录与首屏卡片先渲染，再低并发在后台预热正文分包供全文搜索
-        warmPromptCatalog(() => setCatalogTick((tick) => tick + 1))
       })
       .catch((err) => {
         console.error('加载提示词目录失败：', err)
@@ -398,7 +444,54 @@ export default function PromptLibraryModal() {
     return () => {
       cancelled = true
     }
-  }, [showPromptLibrary, metas, catalogError])
+  }, [showPromptLibrary, metas, catalogError, catalogRetryTick])
+
+  // 仅在用户输入搜索关键词时按需加载正文分包，清空搜索或关闭弹窗立即中止
+  useEffect(() => {
+    if (!showPromptLibrary || !metas || !normalizedQuery) {
+      setSearchIndexProgress(null)
+      return
+    }
+    const controller = new AbortController()
+    void loadPromptPacksForSearch({
+      signal: controller.signal,
+      onProgress: (progress) => {
+        if (controller.signal.aborted) return
+        setSearchIndexProgress(progress)
+        setCatalogTick((tick) => tick + 1)
+      },
+    })
+    return () => {
+      controller.abort()
+    }
+  }, [showPromptLibrary, metas, normalizedQuery, searchRetryTick])
+
+  // 网络恢复后自动重试失败的目录、正文详情与搜索分包
+  useEffect(() => {
+    if (!showPromptLibrary) return
+    const hasPendingRecovery = catalogError || failedDetailIds.length > 0 || (normalizedQuery.length > 0 && (searchIndexProgress?.failed ?? 0) > 0)
+    if (!hasPendingRecovery) return
+    const handleOnline = () => {
+      if (catalogError) retryCatalogMeta()
+      if (failedDetailIds.length > 0) {
+        setFailedDetailIds([])
+        setDetailRetryTick((tick) => tick + 1)
+      }
+      if (normalizedQuery.length > 0 && (searchIndexProgress?.failed ?? 0) > 0) {
+        retrySearchIndex()
+      }
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [
+    showPromptLibrary,
+    catalogError,
+    failedDetailIds.length,
+    normalizedQuery,
+    searchIndexProgress?.failed,
+    retryCatalogMeta,
+    retrySearchIndex,
+  ])
 
   useLayoutEffect(() => {
     if (mobileListRef.current) mobileListRef.current.scrollTop = listScrollTops.current.mobile
@@ -406,10 +499,10 @@ export default function PromptLibraryModal() {
   }, [showPromptLibrary])
 
   useLayoutEffect(() => {
-    setVisibleLimit(RENDER_BATCH_SIZE)
+    setVisibleLimit(renderBatchSize)
     if (mobileListRef.current) mobileListRef.current.scrollTop = 0
     if (desktopListRef.current) desktopListRef.current.scrollTop = 0
-  }, [query, category, subcategory])
+  }, [query, category, subcategory, renderBatchSize])
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 1024)
@@ -478,41 +571,60 @@ export default function PromptLibraryModal() {
     if (!el || visibleLimit >= filteredTemplates.length || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        setVisibleLimit((limit) => Math.min(limit + RENDER_BATCH_SIZE, filteredTemplates.length))
+        setVisibleLimit((limit) => Math.min(limit + renderBatchSize, filteredTemplates.length))
       }
     }, { rootMargin: '600px 0px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [visibleLimit, filteredTemplates.length, metas])
+  }, [visibleLimit, filteredTemplates.length, metas, renderBatchSize])
 
   const selectedMeta = filteredTemplates.find((meta) => meta.id === selectedId) ?? filteredTemplates[0]
   const mobileDetailMeta = filteredTemplates.find((meta) => meta.id === mobileDetailId) ?? null
 
   useEffect(() => {
-    const ids = [...new Set([selectedMeta?.id, mobileDetailMeta?.id].filter((id): id is string => Boolean(id)))]
-    const missing = ids.filter((id) => !getCachedTemplateDetails(id))
+    if (!showPromptLibrary) return
+    // 移动端仅在用户点开详情抽屉时加载对应分包；桌面端仅加载右侧当前选中项的分包
+    const targetIds = isMobile
+      ? [mobileDetailMeta?.id]
+      : [selectedMeta?.id, mobileDetailMeta?.id]
+    const ids = [...new Set(targetIds.filter((id): id is string => Boolean(id)))]
+    const missing = ids.filter((id) => !getCachedTemplateDetails(id) && !failedDetailIds.includes(id))
     if (!missing.length) return
     let cancelled = false
-    void Promise.all(missing.map((id) => loadTemplateDetails(id))).then(() => {
-      if (!cancelled) setCatalogTick((tick) => tick + 1)
-    }).catch((err) => console.warn('加载提示词正文失败：', err))
+    missing.forEach((id) => {
+      void loadTemplateDetails(id)
+        .then(() => {
+          if (cancelled) return
+          setFailedDetailIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : prev))
+          setCatalogTick((tick) => tick + 1)
+        })
+        .catch((err) => {
+          console.warn('加载提示词正文失败：', err)
+          if (cancelled) return
+          setFailedDetailIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+        })
+    })
     return () => {
       cancelled = true
     }
-  }, [selectedMeta?.id, mobileDetailMeta?.id])
+  }, [showPromptLibrary, isMobile, selectedMeta?.id, mobileDetailMeta?.id, failedDetailIds, detailRetryTick])
 
   const handleSelectCard = useCallback((meta: PromptTemplateMeta) => {
     setSelectedId(meta.id)
+    setFailedDetailIds((prev) => (prev.includes(meta.id) ? prev.filter((item) => item !== meta.id) : prev))
     if (isMobile) setMobileDetailId(meta.id)
   }, [isMobile])
 
   const handlePrefetchCard = useCallback((meta: PromptTemplateMeta) => {
+    if (isMobile) return
     void loadTemplateDetails(meta.id).catch(() => {})
-  }, [])
+  }, [isMobile])
 
   const getPromptForMeta = async (meta: PromptTemplateMeta) => {
-    const { prompt } = await loadTemplateDetails(meta.id)
-    return prompt
+    const details = await loadTemplateDetails(meta.id)
+    setFailedDetailIds((prev) => (prev.includes(meta.id) ? prev.filter((item) => item !== meta.id) : prev))
+    setCatalogTick((tick) => tick + 1)
+    return details.prompt
   }
 
   const applyTemplate = (meta: PromptTemplateMeta) => {
@@ -585,7 +697,11 @@ export default function PromptLibraryModal() {
       aria-modal="true"
       aria-label={t('promptLibrary.title')}
       className="fixed inset-0 bg-[#f8faf5] dark:bg-zinc-950"
-      style={{ paddingTop: 'var(--safe-area-top)' }}
+      style={{
+        paddingTop: 'var(--safe-area-top)',
+        paddingLeft: 'var(--safe-area-left)',
+        paddingRight: 'var(--safe-area-right)',
+      }}
       onClick={close}
     >
       <div
@@ -646,6 +762,28 @@ export default function PromptLibraryModal() {
                 />
               </div>
             </label>
+
+            {normalizedQuery && searchIndexProgress && (!searchIndexProgress.done || searchIndexProgress.failed > 0) && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white/80 px-2.5 py-1.5 text-[11px] text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
+                <span className="flex min-w-0 items-center gap-1.5 truncate tabular-nums">
+                  {!searchIndexProgress.done && (
+                    <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-emerald-500/30 border-t-emerald-600" aria-hidden="true" />
+                  )}
+                  {searchIndexProgress.done && searchIndexProgress.failed > 0
+                    ? t('promptLibrary.searchIndexFailed', { count: searchIndexProgress.failed })
+                    : t('promptLibrary.searchIndexing', { loaded: searchIndexProgress.loaded, total: searchIndexProgress.total })}
+                </span>
+                {searchIndexProgress.done && searchIndexProgress.failed > 0 && (
+                  <button
+                    type="button"
+                    onClick={retrySearchIndex}
+                    className="shrink-0 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+                  >
+                    {t('common.retry')}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className={`mt-4 grid gap-2 lg:hidden ${showSubcategoryFilter ? 'grid-cols-2' : 'grid-cols-1'}`}>
               <label className="block">
@@ -769,7 +907,19 @@ export default function PromptLibraryModal() {
 
             <div className="mt-5 hidden rounded-2xl border border-emerald-200/70 bg-white/70 p-3 text-xs leading-relaxed text-zinc-500 dark:border-emerald-400/10 dark:bg-white/[0.03] dark:text-zinc-400 lg:block">
               <div className="mb-1 font-bold text-zinc-800 dark:text-zinc-100">{t('promptLibrary.filterNoteTitle')}</div>
-              {t('promptLibrary.filterNoteBody')}
+              <p>{t('promptLibrary.filterNoteBody')}</p>
+              <p className="mt-2 border-t border-emerald-200/50 pt-2 text-[11px] text-zinc-400 dark:border-white/[0.06] dark:text-zinc-500">
+                {t('promptLibrary.attributionPrefix')}{' '}
+                <a
+                  href="https://github.com/88lin/gpt-image-studio"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
+                >
+                  @88lin/gpt-image-studio
+                </a>{' '}
+                (MIT)
+              </p>
             </div>
           </aside>
 
@@ -785,7 +935,7 @@ export default function PromptLibraryModal() {
                         : getPromptTemplateCategoryLabel(category, language)}
                   </div>
                   <div className="mt-0.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                    {t('promptLibrary.resultCount', { count: filteredTemplates.length })}{deferredQuery.trim() ? ` · ${deferredQuery.trim()}` : ''}
+                    {t('promptLibrary.resultCount', { count: filteredTemplates.length })}{normalizedQuery ? ` · ${normalizedQuery}` : ''}
                   </div>
                 </div>
                 <div className="hidden sm:block">
@@ -794,14 +944,14 @@ export default function PromptLibraryModal() {
               </div>
             </div>
 
-            <div className="p-4 sm:p-5">
+            <div className="p-4 pb-[max(1.25rem,var(--safe-area-bottom))] sm:p-5">
               {!metas && !catalogError && <CatalogSkeleton />}
               {catalogError && (
                 <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-zinc-300 bg-white/60 p-6 text-center text-sm text-zinc-600 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-zinc-300">
                   <p>{t('promptLibrary.catalogError')}</p>
                   <button
                     type="button"
-                    onClick={() => setCatalogError(false)}
+                    onClick={retryCatalogMeta}
                     className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
                   >
                     {t('common.retry')}
@@ -838,13 +988,25 @@ export default function PromptLibraryModal() {
                     {filteredTemplates.length > visibleLimit && (
                       <button
                         type="button"
-                        onClick={() => setVisibleLimit((limit) => limit + RENDER_BATCH_SIZE)}
+                        onClick={() => setVisibleLimit((limit) => limit + renderBatchSize)}
                         className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 font-semibold text-zinc-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-emerald-300"
                       >
                         {t('promptLibrary.loadMore')}
                       </button>
                     )}
                   </div>
+                  <p className="mt-4 text-center text-[11px] text-zinc-400 dark:text-zinc-500 lg:hidden">
+                    {t('promptLibrary.attributionPrefix')}{' '}
+                    <a
+                      href="https://github.com/88lin/gpt-image-studio"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
+                    >
+                      @88lin/gpt-image-studio
+                    </a>{' '}
+                    (MIT)
+                  </p>
                 </>
               )}
             </div>
@@ -857,10 +1019,12 @@ export default function PromptLibraryModal() {
               <TemplateDetailPanel
                 meta={selectedMeta}
                 details={getCachedTemplateDetails(selectedMeta.id)}
+                detailError={failedDetailIds.includes(selectedMeta.id)}
                 onApply={applyTemplate}
                 onAppend={appendTemplate}
                 onCopy={copyTemplatePrompt}
                 onZoom={(src, alt) => setZoomImage({ src, alt })}
+                onRetryDetails={() => retryTemplateDetails(selectedMeta.id)}
               />
             ) : (
               <div className="flex min-h-full items-center justify-center p-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
@@ -880,15 +1044,20 @@ export default function PromptLibraryModal() {
               className="w-full overflow-hidden rounded-t-[32px] bg-[#f8faf5] shadow-[0_-18px_46px_rgba(15,23,42,0.18)] dark:bg-zinc-900"
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="max-h-[88vh] overflow-y-auto">
+              <div className="flex justify-center pb-1 pt-2.5" aria-hidden="true">
+                <span className="h-1 w-10 rounded-full bg-zinc-300/80 dark:bg-white/20" />
+              </div>
+              <div className="max-h-[88dvh] overflow-y-auto overscroll-contain">
                 <TemplateDetailPanel
                   meta={mobileDetailMeta}
                   details={getCachedTemplateDetails(mobileDetailMeta.id)}
+                  detailError={failedDetailIds.includes(mobileDetailMeta.id)}
                   compact
                   onApply={applyTemplate}
                   onAppend={appendTemplate}
                   onCopy={copyTemplatePrompt}
                   onZoom={(src, alt) => setZoomImage({ src, alt })}
+                  onRetryDetails={() => retryTemplateDetails(mobileDetailMeta.id)}
                   onClose={closeMobileDetail}
                 />
               </div>
@@ -909,7 +1078,7 @@ export default function PromptLibraryModal() {
             type="button"
             onClick={closeZoomImage}
             className="absolute right-4 top-4 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/18 focus:outline-none focus:ring-2 focus:ring-white/50 sm:right-6 sm:top-6"
-            style={{ marginTop: 'var(--safe-area-top)' }}
+            style={{ marginTop: 'var(--safe-area-top)', marginRight: 'var(--safe-area-right)' }}
             aria-label={t('promptLibrary.closePreview')}
           >
             <CloseIcon className="h-5 w-5" />
@@ -917,7 +1086,8 @@ export default function PromptLibraryModal() {
           <PromptTemplateImage
             src={zoomImage.src}
             alt={zoomImage.alt}
-            className="max-h-[90vh] max-w-[94vw] rounded-2xl object-contain shadow-[0_28px_90px_rgba(0,0,0,0.45)]"
+            retryable
+            className="max-h-[90dvh] max-w-[94vw] rounded-2xl object-contain shadow-[0_28px_90px_rgba(0,0,0,0.45)]"
             onClick={(event) => event.stopPropagation()}
           />
         </div>

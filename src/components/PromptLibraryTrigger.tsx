@@ -33,10 +33,10 @@ export function PromptLibraryHeaderButton() {
         dismissAllTooltips()
         setOpen(true)
       }}
-      className="flex items-center gap-1.5 rounded-xl border border-emerald-700/15 bg-emerald-700/[0.07] px-2.5 py-2 text-emerald-900 transition-colors hover:bg-emerald-700/[0.11] dark:border-emerald-300/15 dark:bg-emerald-300/[0.08] dark:text-emerald-100 dark:hover:bg-emerald-300/[0.12]"
+      className="flex items-center gap-1.5 rounded-lg sm:rounded-xl border border-emerald-700/15 bg-emerald-700/[0.07] p-1.5 sm:px-2 sm:py-2 md:px-2.5 text-emerald-900 transition-colors hover:bg-emerald-700/[0.11] dark:border-emerald-300/15 dark:bg-emerald-300/[0.08] dark:text-emerald-100 dark:hover:bg-emerald-300/[0.12]"
     >
       <PromptBookIcon className="w-5 h-5 text-fg-secondary" />
-      <span className="hidden text-xs font-medium sm:inline">{t('promptLibrary.shortLabel')}</span>
+      <span className="hidden text-xs font-medium md:inline">{t('promptLibrary.shortLabel')}</span>
     </TooltipButton>
   )
 }

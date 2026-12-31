@@ -126,7 +126,15 @@ async function completeRecoveredTask(task: TaskRecord, profile: ApiProfile, resu
       ? t('asyncRecovery.imagesGeneratedCouldNotBeDownloaded', { remoteOutputsCount: fields.remoteOutputs.length })
       : t('asyncRecovery.recoveredWithImages', { count, source })
     state.showToast(message, fields.remoteOutputs?.length ? 'warning' : 'success')
-    if (!agent) showTaskCompletionNotification(t('common.imageGenerationComplete'), t('common.message', { message }))
+    const generatedCount = fields.outputImages.length + (fields.remoteOutputs?.length ?? 0)
+    if (!agent) {
+      showTaskCompletionNotification(
+        t('common.imageGenerationComplete'),
+        t('common.message', { message }),
+        'task-completion',
+        generatedCount > 0 ? 'image-success' : 'none',
+      )
+    }
   }
   if (agent) void continueAgentRound?.(task.id)
 }

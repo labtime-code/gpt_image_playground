@@ -1074,7 +1074,13 @@ function finishAgentRound(ctx: RoundContext, tasks: TaskManager) {
     useStore.getState().showToast(message ? t('agentOrchestrator.titleMessage', { title, message }) : title, failed ? 'error' : message ? 'warning' : 'success')
     const count = t('agentOrchestrator.generatedImages', { count: generated })
     const body = message ? t('agentOrchestrator.valueMessage', { value: count, message }) : t('agentOrchestrator.value', { value: count })
-    showTaskCompletionNotification(title, generated ? body : t('agentOrchestrator.agentReplyComplete'))
+    const alertOutcome = generated > 0 ? 'image-success' : failed ? 'failure' : 'none'
+    showTaskCompletionNotification(
+      title,
+      generated ? body : t('agentOrchestrator.agentReplyComplete'),
+      failed ? 'task-failure' : 'task-completion',
+      alertOutcome,
+    )
   }
 }
 

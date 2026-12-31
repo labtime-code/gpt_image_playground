@@ -6,7 +6,7 @@ import { getProfileById } from '../providers/profileConfig'
 import { getTaskPromptText } from '../lib/promptImageMentions'
 import { storeImage, storeImageWithSize } from '../lib/db'
 import { showBrowserNotification } from '../lib/browserNotification'
-import { triggerTaskCompletionAlert } from '../lib/taskCompletionAlert'
+import { triggerTaskCompletionAlert, type TaskCompletionAlertOutcome } from '../lib/taskCompletionAlert'
 import { cacheImage } from '../lib/imageCache'
 import { t, translateMessage } from '../lib/i18n'
 import { getApiProfileDisplayName } from '../lib/profileDisplay'
@@ -43,8 +43,13 @@ export function createOpenAITimeoutError(timeoutSeconds: number, profile?: Timeo
 }
 
 // 失败通知用独立 tag，避免与成功通知互相覆盖
-export function showTaskCompletionNotification(title: string, body: string, tag = 'task-completion') {
-  triggerTaskCompletionAlert(tag)
+export function showTaskCompletionNotification(
+  title: string,
+  body: string,
+  tag = 'task-completion',
+  alertOutcome?: TaskCompletionAlertOutcome,
+) {
+  triggerTaskCompletionAlert(tag, alertOutcome)
   const settings = normalizeSettings(useStore.getState().settings)
   if (!settings.taskCompletionNotification) return
   showBrowserNotification(title, { body, tag })
@@ -62,7 +67,7 @@ export function isConversationHiddenByPrivacyMode(conversationId: string) {
 export function showTaskFailureNotification(task: TaskRecord) {
   // Agent 任务由所在回合统一通知，批量任务在整批结束时汇总失败数量
   if (isAgentTask(task) || activeBatch?.taskIds.has(task.id) || isTaskHiddenByPrivacyMode(task)) return
-  showTaskCompletionNotification(t('helpers.imageGenerationFailed'), t('common.openTheAppForDetails'), 'task-failure')
+  showTaskCompletionNotification(t('helpers.imageGenerationFailed'), t('common.openTheAppForDetails'), 'task-failure', 'failure')
 }
 
 export function skipSupportPromptForImportedData(tasks: TaskRecord[]) {

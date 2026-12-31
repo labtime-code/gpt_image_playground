@@ -47,4 +47,25 @@ describe('模板预览图片', () => {
     act(() => container.querySelector('img')!.dispatchEvent(new Event('error')))
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('开启 retryable 后支持手动重试，并在网络恢复时自动重新请求', () => {
+    act(() => root.render(<PromptTemplateImage src={src} alt="示例" retryable />))
+    act(() => container.querySelector('img')!.dispatchEvent(new Event('error')))
+    act(() => container.querySelector('img')!.dispatchEvent(new Event('error')))
+    expect(container.querySelector('img')).toBeNull()
+
+    const retryBtn = container.querySelector<HTMLButtonElement>('button')!
+    expect(retryBtn).not.toBeNull()
+    act(() => retryBtn.click())
+    expect(container.querySelector('img')?.src).toBe(src)
+
+    act(() => container.querySelector('img')!.dispatchEvent(new Event('error')))
+    act(() => container.querySelector('img')!.dispatchEvent(new Event('error')))
+    expect(container.querySelector('img')).toBeNull()
+
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(container.querySelector('img')?.src).toBe(src)
+  })
 })
