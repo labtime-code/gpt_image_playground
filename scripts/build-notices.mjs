@@ -42,6 +42,13 @@ section('Lobe Icons（设置中 Claude Code、Codex 的图标）', [
   '',
   read('third-party-licenses/LobeIcons-LICENSE.txt'),
 ].join('\n'))
+section('GPT Image Studio（内置中文提示词模板库）', [
+  '版权方：88lin',
+  '许可：MIT License',
+  '项目地址：https://github.com/88lin/gpt-image-studio',
+  '',
+  read('third-party-licenses/GPT-Image-Studio-LICENSE.txt'),
+].join('\n'))
 
 // Rust：按许可原文分组，每组列出使用它的包；本项目自己的包（没有 source）不列出
 let about

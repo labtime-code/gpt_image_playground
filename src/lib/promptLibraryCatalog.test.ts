@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BUILT_IN_PROMPT_TEMPLATES } from './promptTemplates'
 import {
   PROMPT_TEMPLATE_CATEGORIES,
@@ -7,10 +7,12 @@ import {
   PROMPT_TEMPLATE_SUBCATEGORY_LABELS_EN,
 } from './promptTemplateCategories'
 import {
+  createPromptCatalog,
   getCachedTemplateDetails,
   loadPromptCatalogMeta,
   loadTemplateDetails,
   searchCatalogTemplates,
+  type PromptTemplateMeta,
 } from './promptLibraryCatalog'
 
 describe('promptLibraryCatalog', () => {
@@ -66,5 +68,71 @@ describe('promptLibraryCatalog', () => {
     const metas = await loadPromptCatalogMeta()
     expect(searchCatalogTemplates(metas, 'poster').length).toBeGreaterThan(0)
     expect(searchCatalogTemplates(metas, 'portrait').length).toBeGreaterThan(0)
+  })
+
+  it('recovers after transient meta or pack failures and loads packs strictly on demand', async () => {
+    const sampleMetas: PromptTemplateMeta[] = [
+      {
+        id: 't-1',
+        title: '模板一',
+        category: '海报与排版',
+        subcategory: '活动海报',
+        description: '描述一',
+        tags: ['海报'],
+        recommendedSize: '1024x1024',
+        source: 'test',
+      },
+      {
+        id: 't-2',
+        title: '模板二',
+        category: '海报与排版',
+        subcategory: '活动海报',
+        description: '描述二',
+        tags: ['品牌'],
+        recommendedSize: '1024x1024',
+        source: 'test',
+      },
+    ]
+    let metaAttempts = 0
+    let pack0Attempts = 0
+    const pack0 = vi.fn(async () => {
+      pack0Attempts += 1
+      if (pack0Attempts === 1) throw new Error('offline')
+      return [['正文一', ['技巧一']]] as Array<[string, string[]]>
+    })
+    const pack1 = vi.fn(async () => [['正文二关键词', []]] as Array<[string, string[]]>)
+
+    const catalog = createPromptCatalog({
+      loadMeta: async () => {
+        metaAttempts += 1
+        if (metaAttempts === 1) throw new Error('meta offline')
+        return sampleMetas
+      },
+      packLoaders: [pack0, pack1],
+      packSize: 1,
+      workerDelayMs: 0,
+    })
+
+    await expect(catalog.loadPromptCatalogMeta()).rejects.toThrow('meta offline')
+    const loadedMetas = await catalog.loadPromptCatalogMeta()
+    expect(loadedMetas).toHaveLength(2)
+    expect(pack0).not.toHaveBeenCalled()
+    expect(pack1).not.toHaveBeenCalled()
+
+    await expect(catalog.loadTemplateDetails('t-1')).rejects.toThrow('offline')
+    const details1 = await catalog.loadTemplateDetails('t-1')
+    expect(details1).toEqual({ prompt: '正文一', tips: ['技巧一'] })
+    expect(pack1).not.toHaveBeenCalled()
+    expect(catalog.getPackProgress()).toEqual({ loaded: 1, total: 2 })
+
+    const controller = new AbortController()
+    controller.abort()
+    const aborted = await catalog.loadPromptPacksForSearch({ signal: controller.signal })
+    expect(aborted.done).toBe(false)
+    expect(pack1).not.toHaveBeenCalled()
+
+    const completed = await catalog.loadPromptPacksForSearch()
+    expect(completed).toEqual({ loaded: 2, total: 2, failed: 0, done: true })
+    expect(catalog.searchCatalogTemplates(loadedMetas, '正文二关键词').map((m) => m.id)).toEqual(['t-2'])
   })
 })

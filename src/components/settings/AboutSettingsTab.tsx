@@ -146,7 +146,25 @@ export default function AboutSettingsTab({ onOpenFontLicenses }: { onOpenFontLic
             >
               @CookSleep
             </a>{' '}
-            构建，由{' '}
+            构建，提示词模板库源自{' '}
+            <a
+              href="https://github.com/88lin/gpt-image-studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded outline-none underline-offset-2 transition-colors hover:text-gray-700 hover:underline focus-visible:text-gray-700 focus-visible:underline focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
+            >
+              @88lin
+            </a>
+            （
+            <a
+              href="https://github.com/88lin/gpt-image-studio/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded outline-none underline-offset-2 transition-colors hover:text-gray-700 hover:underline focus-visible:text-gray-700 focus-visible:underline focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
+            >
+              MIT
+            </a>
+            ），由{' '}
             <a
               href="https://github.com/labtime-code/gpt_image_playground"
               target="_blank"

@@ -19,6 +19,7 @@ import { useFavoriteCollectionTitle } from './FavoriteCollections'
 import { CloudSyncIcon, DesktopDownloadIcon, EditIcon, HelpCircleIcon, HistoryIcon, InstallIcon, SettingsIcon } from './icons'
 import { PromptLibraryHeaderButton } from './PromptLibraryTrigger'
 import { CompletionAlertHeaderButton } from './CompletionAlertControls'
+import { HeaderExternalLinks } from './HeaderExternalLinks'
 import { t, useLanguage } from '../lib/i18n'
 
 type BeforeInstallPromptEvent = Event & {
@@ -195,11 +196,11 @@ export default function Header() {
     <>
       <header data-no-drag-select className={`safe-area-top pr-[var(--page-scrollbar-width)] fixed top-0 left-0 right-0 z-40 bg-chrome/80 backdrop-blur border-b border-line transition-transform duration-300 ease-in-out ${appMode === 'agent' && !agentMobileHeaderVisible ? '-translate-y-full sm:translate-y-0' : 'translate-y-0'}`}>
         <div className="safe-area-x safe-header-inner max-w-7xl mx-auto flex items-center justify-between relative">
-          <div className="flex-1 min-w-0 pr-2 flex items-center gap-2">
-            <h1 className="inline-flex min-w-0 items-start relative mr-2">
+          <div className="flex-1 min-w-0 pr-1.5 sm:pr-2 flex items-center gap-2">
+            <h1 className="inline-flex max-w-full min-w-0 items-start relative mr-1 sm:mr-2">
               {showFavoriteCollectionTitle ? (
                 <>
-                  <span className="min-w-0 truncate text-[17px] font-bold tracking-tight text-fg sm:hidden">{favoriteCollectionTitle}</span>
+                  <span className="min-w-0 truncate text-[15px] font-bold tracking-tight text-fg sm:hidden">{favoriteCollectionTitle}</span>
                   <a
                     href="#"
                     target="_blank"
@@ -214,7 +215,7 @@ export default function Header() {
                   href="#"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[17px] sm:text-lg font-bold tracking-tight text-fg hover:text-fg-secondary transition-colors"
+                  className="block min-w-0 truncate text-[15px] sm:text-lg font-bold tracking-tight text-fg hover:text-fg-secondary transition-colors"
                 >
                   🎨AIGC Image
                 </a>
@@ -280,70 +281,24 @@ export default function Header() {
               </div>
             </div>
           )}
-          <div className="hidden sm:flex items-center gap-1 rounded-xl border border-transparent bg-fill p-1 mr-4">
+          <div className="hidden sm:flex items-center gap-1 rounded-xl border border-transparent bg-fill p-1 mr-2 lg:mr-4 shrink-0">
             <button
               type="button"
               onClick={() => setAppMode('gallery')}
-              className={`px-4 py-1.5 rounded-lg text-sm transition-colors ${appMode === 'gallery' ? 'raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}
+              className={`px-3 md:px-4 py-1.5 rounded-lg text-sm transition-colors ${appMode === 'gallery' ? 'raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}
             >
               {t('header.gallery')}
             </button>
             <button
               type="button"
               onClick={() => setAppMode('agent')}
-              className={`px-4 py-1.5 rounded-lg text-sm transition-colors ${appMode === 'agent' ? 'raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}
+              className={`px-3 md:px-4 py-1.5 rounded-lg text-sm transition-colors ${appMode === 'agent' ? 'raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}
             >
               {t('common.agent')}
             </button>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            {[
-              {
-                title: '提示词图库',
-                href: 'https://prompt.doingfb.com',
-                icon: 'https://prompt.doingfb.com/icons/Favicon.png',
-              },
-              {
-                title: 'AI绘图提示词大全',
-                href: 'https://ai.codefather.cn/painting',
-                icon: 'https://favicon.im/ai.codefather.cn',
-              },
-              {
-                title: 'AI提示语案例合集',
-                href: 'https://goodcase.ai',
-                icon: 'https://favicon.im/goodcase.ai',
-              },
-              {
-                title: '图像优化',
-                href: 'https://zh.recompressor.com',
-                icon: 'https://favicon.im/zh.recompressor.com',
-              },
-              {
-                title: 'AI图片溯源',
-                href: 'https://aigctrace.com',
-                icon: 'https://aigctrace.com/apple-touch-icon.png',
-              },
-              {
-                title: '移除AI水印',
-                href: 'https://raiw.cc/zh/',
-                icon: 'https://favicon.im/raiw.cc',
-              },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={item.title}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors flex items-center justify-center shrink-0"
-              >
-                <img
-                  src={item.icon}
-                  alt={item.title}
-                  className="w-5 h-5 rounded-sm object-contain"
-                />
-              </a>
-            ))}
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <HeaderExternalLinks compact={Boolean((appMode === 'agent' && activeConversation) || showFavoriteCollectionTitle)} />
             {/* 有对应平台客户端下载入口时优先展示客户端，其余网页环境再显示 PWA 安装入口 */}
             {!isTauri && !isPwaInstalled && !SHOW_CLIENT_DOWNLOAD && (
               <TooltipButton
@@ -352,7 +307,7 @@ export default function Header() {
                   dismissAllTooltips()
                   void handleInstallClick()
                 }}
-                className="p-2 rounded-lg hover:bg-fill transition-colors"
+                className="p-1.5 sm:p-2 rounded-lg hover:bg-fill transition-colors"
               >
                 <InstallIcon className="w-5 h-5 text-fg-secondary" />
               </TooltipButton>
@@ -384,7 +339,7 @@ export default function Header() {
                 ariaLabel={t('common.cloudSync')}
                 onClick={handleQuickSyncClick}
                 disabled={syncing}
-                className="p-2 rounded-lg hover:bg-fill transition-colors disabled:opacity-50"
+                className="p-1.5 sm:p-2 rounded-lg hover:bg-fill transition-colors disabled:opacity-50"
               >
                 <CloudSyncIcon className={`w-5 h-5 text-fg-secondary ${syncing ? 'animate-pulse text-tone-blue' : ''}`} />
               </TooltipButton>
@@ -395,7 +350,7 @@ export default function Header() {
                 dismissAllTooltips()
                 setShowHelp(true)
               }}
-              className="p-2 rounded-lg hover:bg-fill transition-colors"
+              className="p-1.5 sm:p-2 rounded-lg hover:bg-fill transition-colors"
             >
               <HelpCircleIcon className="w-5 h-5 text-fg-secondary" />
             </TooltipButton>
@@ -404,7 +359,7 @@ export default function Header() {
             <TooltipButton
               tooltip={t('common.settings')}
               onClick={() => setShowSettings(true)}
-              className="p-2 rounded-lg hover:bg-fill transition-colors"
+              className="p-1.5 sm:p-2 rounded-lg hover:bg-fill transition-colors"
             >
               <SettingsIcon className="w-5 h-5 text-fg-secondary" />
             </TooltipButton>

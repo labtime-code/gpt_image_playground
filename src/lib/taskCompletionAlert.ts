@@ -1,19 +1,29 @@
 import {
+  getBrowserNotificationReadiness,
+  isIOSNotificationPwaRequired,
   requestBrowserNotificationPermission,
-  showBrowserNotification,
+  showBrowserNotificationAsync,
   type BrowserNotificationPermissionResult,
 } from './browserNotification'
-import { playCompletionSound, unlockCompletionSound } from './completionSound'
+import { playCompletionSound, unlockCompletionSound, type CompletionSoundPreset } from './completionSound'
 import { t } from './i18n'
 import { isTauri } from './platform'
 import { useCompletionAlert } from '../store/completionAlertStore'
 
 type ShowToastFn = (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void
 
-/** 生图或任务完成/失败时触发本机提示音，与浏览器通知解耦 */
-export function triggerTaskCompletionAlert(tag = 'task-completion') {
-  if (!useCompletionAlert.getState().soundEnabled) return
-  playCompletionSound(tag === 'task-failure' ? 'failure' : 'success')
+export type TaskCompletionAlertOutcome = 'image-success' | 'failure' | 'none'
+
+/** 按实际出图结果触发本机提示音：实际出图播完成音，失败播失败音，未出图或纯文本静默 */
+export function triggerTaskCompletionAlert(
+  tag = 'task-completion',
+  outcome?: TaskCompletionAlertOutcome,
+) {
+  const alertState = useCompletionAlert.getState()
+  if (!alertState.soundEnabled) return
+  const resolved: TaskCompletionAlertOutcome = outcome ?? (tag === 'task-failure' ? 'failure' : 'image-success')
+  if (resolved === 'none') return
+  playCompletionSound(resolved === 'failure' ? 'failure' : 'success', alertState.soundPreset)
 }
 
 export function showBrowserNotificationPermissionToast(
@@ -21,6 +31,10 @@ export function showBrowserNotificationPermissionToast(
   showToast: ShowToastFn,
 ) {
   if (result.reason === 'unsupported') {
+    if (isIOSNotificationPwaRequired()) {
+      showToast(t('completionAlert.permissionIosPwa'), 'info')
+      return
+    }
     showToast(
       isTauri
         ? t('generalSettingsTab.systemNotificationsAreUnavailableHere')
@@ -63,15 +77,21 @@ export async function toggleBrowserTaskNotification(
   showBrowserNotificationPermissionToast(result, showToast)
 }
 
-export function previewCompletionSound(showToast: ShowToastFn) {
+export function previewCompletionSound(showToast: ShowToastFn, preset?: CompletionSoundPreset) {
   unlockCompletionSound()
-  if (!playCompletionSound('success')) {
+  const activePreset = preset ?? useCompletionAlert.getState().soundPreset
+  if (!playCompletionSound('success', activePreset)) {
     showToast(t('completionAlert.soundUnavailableToast'), 'error')
   }
 }
 
-export function sendTestTaskNotification(showToast: ShowToastFn) {
-  const sent = showBrowserNotification(t('completionAlert.testNotificationTitle'), {
+export async function sendTestTaskNotification(showToast: ShowToastFn) {
+  const readiness = getBrowserNotificationReadiness()
+  if (!readiness.ok) {
+    showBrowserNotificationPermissionToast(readiness, showToast)
+    return
+  }
+  const sent = await showBrowserNotificationAsync(t('completionAlert.testNotificationTitle'), {
     body: t('completionAlert.testNotificationBody'),
     tag: 'task-completion-test',
   })

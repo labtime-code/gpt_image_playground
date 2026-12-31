@@ -27,6 +27,8 @@ Supports text-to-image, reference-image editing, canvas annotations, mask editin
 
 <br>
 
+> This fork is customized by [@labtime-code](https://github.com/labtime-code/gpt_image_playground) based on [@CookSleep/gpt_image_playground](https://github.com/CookSleep/gpt_image_playground) ([MIT](LICENSE)), with the 6,693 built-in Chinese prompt templates and prompt library modal adapted from [@88lin/gpt-image-studio](https://github.com/88lin/gpt-image-studio) ([MIT](third-party-licenses/GPT-Image-Studio-LICENSE.txt)).
+
 > 💡 **Tip**: The Vercel demo runs on a `.dev` domain, which browsers restrict to HTTPS requests only. To connect to local or intranet HTTP APIs, use the GitHub Pages demo or self-host.
 
 ---

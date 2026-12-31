@@ -16,8 +16,14 @@ export default function PromptLibrary() {
   const mountedEpochRef = useRef(privacyModeEpoch)
   const [Library, setLibrary] = useState<PromptLibraryComponent | null>(null)
   const [failed, setFailed] = useState(false)
+  const [retryTick, setRetryTick] = useState(0)
   const close = () => setOpen(false)
   const layer = useDialogLayer(close, 'app-dialogs', open && !Library)
+
+  const handleRetry = () => {
+    setFailed(false)
+    setRetryTick((tick) => tick + 1)
+  }
 
   // 切换隐私模式时自动关闭弹窗，兼容按 key 重新挂载与原地更新两种场景。
   useEffect(() => {
@@ -45,6 +51,16 @@ export default function PromptLibrary() {
         setFailed(true)
       })
     return () => { cancelled = true }
+  }, [open, Library, failed, retryTick])
+
+  useEffect(() => {
+    if (!open || Library || !failed) return
+    const handleOnline = () => {
+      setFailed(false)
+      setRetryTick((tick) => tick + 1)
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
   }, [open, Library, failed])
 
   // 保留弹窗实例，让筛选条件和滚动位置在重新打开时能够恢复。
@@ -65,9 +81,12 @@ export default function PromptLibrary() {
           <CloseIcon className="h-5 w-5" />
         </button>
         {failed ? (
-          <div className="flex flex-col items-center gap-3 py-6 text-sm text-fg-muted">
+          <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-fg-muted">
             <p role="alert">{t('promptLibrary.loadShellError')}</p>
-            <button type="button" className="rounded-lg btn-primary px-3 py-1.5" onClick={() => window.location.reload()}>{t('promptLibrary.refreshPage')}</button>
+            <div className="flex items-center gap-2">
+              <button type="button" className="rounded-lg btn-primary px-3.5 py-1.5 text-xs font-medium" onClick={handleRetry}>{t('common.retry')}</button>
+              <button type="button" className="rounded-lg btn-secondary px-3.5 py-1.5 text-xs font-medium" onClick={() => window.location.reload()}>{t('promptLibrary.refreshPage')}</button>
+            </div>
           </div>
         ) : (
           <p role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-fg-muted">

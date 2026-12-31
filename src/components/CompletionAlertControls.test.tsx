@@ -17,6 +17,7 @@ describe('CompletionAlertHeaderButton', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     useCompletionAlert.getState().setSoundEnabled(true)
+    useCompletionAlert.getState().setSoundPreset('chime')
     useStore.setState({
       settings: { ...initialStore.settings, taskCompletionNotification: false },
       toast: null,
@@ -30,18 +31,19 @@ describe('CompletionAlertHeaderButton', () => {
     act(() => root.unmount())
     host.remove()
     useCompletionAlert.getState().setSoundEnabled(true)
+    useCompletionAlert.getState().setSoundPreset('chime')
     useStore.setState(initialStore, true)
     localStorage.clear()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
-  it('opens the popover, tests completion sound, and toggles browser notifications', async () => {
+  it('opens the popover, switches sound presets, and toggles async browser notifications', async () => {
     const playSpy = vi.spyOn(completionSound, 'playCompletionSound').mockReturnValue(true)
     vi.spyOn(completionSound, 'unlockCompletionSound').mockReturnValue(true)
     vi.spyOn(browserNotification, 'getBrowserNotificationReadiness').mockReturnValue({ ok: true })
     vi.spyOn(browserNotification, 'requestBrowserNotificationPermission').mockResolvedValue({ ok: true })
-    const notifySpy = vi.spyOn(browserNotification, 'showBrowserNotification').mockReturnValue(true)
+    const notifySpy = vi.spyOn(browserNotification, 'showBrowserNotificationAsync').mockResolvedValue(true)
 
     act(() => {
       root.render(<CompletionAlertHeaderButton />)
@@ -55,7 +57,12 @@ describe('CompletionAlertHeaderButton', () => {
 
     const soundTestBtn = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === '试听')!
     act(() => soundTestBtn.click())
-    expect(playSpy).toHaveBeenCalledWith('success')
+    expect(playSpy).toHaveBeenCalledWith('success', 'chime')
+
+    const bellPresetBtn = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button[role="radio"]')).find((b) => b.textContent === '明亮双铃')!
+    act(() => bellPresetBtn.click())
+    expect(useCompletionAlert.getState().soundPreset).toBe('bell')
+    expect(playSpy).toHaveBeenLastCalledWith('success', 'bell')
 
     const soundSwitch = dialog.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="完成提示音"]')!
     expect(soundSwitch.getAttribute('aria-checked')).toBe('true')
@@ -70,7 +77,10 @@ describe('CompletionAlertHeaderButton', () => {
     expect(useStore.getState().settings.taskCompletionNotification).toBe(true)
 
     const notifyTestBtn = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === '测试通知')!
-    act(() => notifyTestBtn.click())
+    await act(async () => {
+      notifyTestBtn.click()
+      await Promise.resolve()
+    })
     expect(notifySpy).toHaveBeenCalledWith('生图完成提醒测试', expect.objectContaining({ tag: 'task-completion-test' }))
   })
 })

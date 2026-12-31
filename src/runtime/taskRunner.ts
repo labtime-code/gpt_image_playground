@@ -15,7 +15,7 @@ import { runWithConcurrency, splitBatchPrompts } from '../lib/batchPrompts'
 import { cacheImage, deleteCachedImage, ensureImageCached } from '../lib/imageCache'
 import { syncActiveInputDraft } from '../lib/inputDraftState'
 import { getNewTaskFavoritePatch, getTaskFavoriteCollectionIds } from '../lib/favoriteState'
-import { createRunningTask, createTaskErrorPatch, createTaskDonePatch, getTaskAsyncJob, getTaskLifecycle, isTaskActive } from '../lib/taskState'
+import { createRunningTask, createTaskErrorPatch, createTaskDonePatch, getGeneratedImageCount, getTaskAsyncJob, getTaskLifecycle, isTaskActive } from '../lib/taskState'
 import { useStore, genId, orderImagesWithMaskFirst, isAgentTask, activeBatch, beginBatch, endBatch } from '../store/state'
 import { putTask } from '../store/persistence'
 import {
@@ -339,7 +339,9 @@ async function runBatchPrompts(batchId: symbol, prompts: string[], limit: number
     : t('taskRunner.titleValue2', { title, value: counts.filter(Boolean).join(t('common.separator3')) })
   const message = remoteCount ? t('taskRunner.imagesCouldNotBeDownloaded', { summary, count: remoteCount }) : summary
   useStore.getState().showToast(message, failed ? 'error' : remoteCount || partialFailure ? 'warning' : pending || deleted ? 'info' : 'success')
-  showTaskCompletionNotification(title, t('common.message', { message }))
+  const producedImages = submitted.reduce((count, task) => count + getGeneratedImageCount(task), 0)
+  const batchAlertOutcome = producedImages > 0 ? 'image-success' : failed > 0 ? 'failure' : 'none'
+  showTaskCompletionNotification(title, t('common.message', { message }), 'task-completion', batchAlertOutcome)
 }
 
 /** 停止批量提交：立即结束批量状态，不再启动剩余提示词，已开始的任务继续执行 */
@@ -448,7 +450,15 @@ async function executeTask(taskId: string, activeProfile: ApiProfile, requestSet
     // 批量任务只在整批结束时统一提示
     if (!activeBatch?.taskIds.has(taskId) && !isTaskHiddenByPrivacyMode(task)) {
       useStore.getState().showToast(completionMessage, failedCount || remoteCount ? 'warning' : 'success')
-      if (!isAgentTask(task)) showTaskCompletionNotification(t('common.imageGenerationComplete'), t('taskRunner.completionmessage', { completionMessage }))
+      const alertOutcome = count > 0 ? 'image-success' : failedCount > 0 ? 'failure' : 'none'
+      if (!isAgentTask(task)) {
+        showTaskCompletionNotification(
+          t('common.imageGenerationComplete'),
+          t('taskRunner.completionmessage', { completionMessage }),
+          'task-completion',
+          alertOutcome,
+        )
+      }
     }
     const currentMask = useStore.getState().maskDraft
     if (
